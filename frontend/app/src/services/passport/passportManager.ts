@@ -21,6 +21,12 @@ import { MockPassportRepository } from '@/repositories/mock/MockPassportReposito
 import { exportAuditService } from '@/services/audit/exportAuditService';
 import { logger } from '@/services/logging/logger';
 import { removeUndefinedDeep } from '@/utils/firestore';
+import {
+  buildPassportUrl,
+  checkPassportIntegrity,
+  PassportIntegrityStatus,
+  sealPassportData,
+} from '@/services/passport/passportIntegrity';
 
 export class PassportReadinessError extends Error {
   public readonly errors: ReadinessValidationError[];
@@ -168,11 +174,6 @@ export class PassportManager {
       sanitized.contactOption = true;
     }
 
-    // Deterministic cryptographic provenance hash of approved fields
-    const hashPayload = `${sanitized.title}|${sanitized.category || ''}|${sanitized.technique || ''}|${draft.createdAt || ''}`;
-    const hexDigest = Array.from(new TextEncoder().encode(hashPayload)).reduce((acc, b) => acc + b.toString(16), '');
-    sanitized.verificationHash = `KS-VERIFIED-${hexDigest}`.slice(0, 24).toUpperCase();
-
     return removeUndefinedDeep(sanitized);
   }
 
@@ -198,10 +199,14 @@ export class PassportManager {
     const { slug, token } = this.generatePublicSlug(draft.title);
 
     const baseUrl = typeof window !== 'undefined' ? window.location.origin : 'https://karigarsaathi.web.app';
-    const publicUrl = `${baseUrl}/passport/${slug}`;
 
-    // 2. Build sanitized projection with optional undefined fields stripped
-    const sanitizedData = this.buildSanitizedData(draft, approvedFields, artisanProfile);
+    // 2. Build sanitized projection with optional undefined fields stripped, then seal it with its hash
+    const sanitizedData = await sealPassportData({
+      passportId,
+      slug,
+      publicData: this.buildSanitizedData(draft, approvedFields, artisanProfile),
+    });
+    const publicUrl = buildPassportUrl(baseUrl, slug, sanitizedData.verificationHash);
 
     // 3. Record Consent Record (safe payload)
     const consentRecord: ConsentRecord = removeUndefinedDeep({
@@ -313,6 +318,13 @@ export class PassportManager {
    */
   async getPublicPassport(slug: string): Promise<PublicCraftPassport | null> {
     return this.repo.getPublicPassportBySlug(slug);
+  }
+
+  /**
+   * Checks a public passport against its hash and, when scanned, the fingerprint in the QR code.
+   */
+  async checkIntegrity(passport: PublicCraftPassport, qrFingerprint: string | null): Promise<PassportIntegrityStatus> {
+    return checkPassportIntegrity(passport, qrFingerprint);
   }
 
   /**
