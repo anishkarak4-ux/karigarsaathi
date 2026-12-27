@@ -1,7 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, useSearchParams, Link } from 'react-router-dom';
 import { ROUTES } from '@/routes';
 import { passportManager } from '@/services/passport/passportManager';
+import { FINGERPRINT_PARAM, PassportIntegrityStatus } from '@/services/passport/passportIntegrity';
+import { PassportIntegrityNotice } from './PassportIntegrityNotice';
 import { enquirySubmissionService } from '@/services/enquiries/enquirySubmissionService';
 import { PublicCraftPassport, PreferredContactMethod } from '@/types';
 import { Card } from '@/components/ui/Card';
@@ -15,7 +17,6 @@ import {
   MessageCircle,
   MapPin,
   CheckCircle2,
-  Lock,
   AlertCircle,
   Loader2,
   Send,
@@ -33,8 +34,11 @@ import {
 export const PublicCraftPassportPage: React.FC = () => {
   const { publicSlug, passportId } = useParams<{ publicSlug?: string; passportId?: string }>();
   const lookupSlug = publicSlug || passportId || 'KP_01_7721';
+  const [searchParams] = useSearchParams();
+  const qrFingerprint = searchParams.get(FINGERPRINT_PARAM);
 
   const [passport, setPassport] = useState<PublicCraftPassport | null>(null);
+  const [integrity, setIntegrity] = useState<PassportIntegrityStatus | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -66,7 +70,10 @@ export const PublicCraftPassportPage: React.FC = () => {
       setError(null);
       try {
         const data = await passportManager.getPublicPassport(lookupSlug);
+        const integrityStatus =
+          data?.status === 'active' ? await passportManager.checkIntegrity(data, qrFingerprint) : null;
         if (isMounted) {
+          setIntegrity(integrityStatus);
           if (!data) {
             setError('not_found');
           } else {
@@ -84,7 +91,7 @@ export const PublicCraftPassportPage: React.FC = () => {
     return () => {
       isMounted = false;
     };
-  }, [lookupSlug]);
+  }, [lookupSlug, qrFingerprint]);
 
   const handleOpenEnquiryModal = () => {
     formStartedAtRef.current = Date.now();
@@ -333,16 +340,8 @@ export const PublicCraftPassportPage: React.FC = () => {
             </Card>
           )}
 
-          {/* Cryptographic Proof Card */}
-          {publicData.verificationHash && (
-            <div className="p-4 bg-surface-container-low rounded-xl border border-surface-variant flex items-center justify-between text-xs text-on-surface-variant">
-              <div className="flex items-center gap-2 min-w-0">
-                <Lock className="w-4 h-4 text-secondary shrink-0" />
-                <span className="font-mono text-[11px] truncate">{publicData.verificationHash}</span>
-              </div>
-              <span className="text-[11px] text-success font-bold shrink-0 ml-2">Verified Authenticity</span>
-            </div>
-          )}
+          {/* Tamper check */}
+          {integrity && <PassportIntegrityNotice status={integrity} hash={publicData.verificationHash} />}
         </div>
 
         {/* Right Column: Specifications & Direct Buyer Engagement (5 cols) */}

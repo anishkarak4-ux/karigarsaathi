@@ -301,10 +301,15 @@ during these replacements due to the provider-neutral interface design.
 
 ### Model Download Behaviour
 
-- The `rembg` library downloads the IS-Net general-use model
-  (`isnet-general-use`) on first use if not present
-- Model is stored in `~/.cache/rembg/` (OS cache directory)
-- This model is **not** included in the Docker image or repository
+- Background removal uses `models/u2netp_int8.onnx`, a partly quantized version
+  of u2netp that is included in this repository
+- It is 2.32 MB instead of 4.57 MB. On 10 product and craft photos that were not
+  used for calibration, its masks matched the original's with a mean IoU of 0.97
+  (lowest 0.92). Memory use while running is about the same
+- The first 14 and last 29 of its 119 convolution layers stay in full precision,
+  because quantizing all of them gave poor masks
+- To rebuild it, run `scripts/quantize_model.py` with a folder of product photos
+- Set `REMBG_MODEL=u2netp` to use the original model
 - The adapter is designed to be replaceable - swap the model by
   changing the `model_name` parameter without API changes
 - No training is performed from scratch for this prototype

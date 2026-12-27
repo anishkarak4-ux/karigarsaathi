@@ -44,7 +44,7 @@ async def lifespan(app: FastAPI):
     port = os.getenv("PORT", str(settings.port))
     env = os.getenv("APP_ENV", settings.app_env)
     provider = os.getenv("MEDIA_STORAGE_PROVIDER", settings.media_storage_provider)
-    model_name = os.getenv("REMBG_MODEL", "u2netp")
+    model_name = os.getenv("REMBG_MODEL", "u2netp_int8")
     logger.info(
         "AI Image Studio started [env=%s, port=%s, storage_provider=%s, rembg_model=%s, model_loading=lazy]",
         env,

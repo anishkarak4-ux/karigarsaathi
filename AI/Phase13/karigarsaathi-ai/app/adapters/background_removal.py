@@ -18,11 +18,11 @@ from app.domain.interfaces import (
 class RembgBackgroundRemovalAdapter:
     """Background removal using rembg with cached u2net neural network."""
 
-    def __init__(self, model_name: str = "u2netp", enable_ml: bool | None = None):
+    def __init__(self, model_name: str = "u2netp_int8", enable_ml: bool | None = None):
         """Initialize the rembg background removal adapter.
 
         Args:
-            model_name: Name of the rembg model to use (default: 'u2netp').
+            model_name: Name of the rembg model to use (default: 'u2netp_int8', a quantized u2netp).
             enable_ml: Whether ML background removal is enabled (default from ENABLE_ML_BACKGROUND_REMOVAL).
         """
         import os
@@ -67,7 +67,9 @@ class RembgBackgroundRemovalAdapter:
             model_path = next((p for p in candidate_paths if p and os.path.exists(p)), None)
 
             if not model_path:
-                # If not bundled locally, download u2netp weights to writable /tmp/models
+                # If not bundled locally, download weights to writable /tmp/models.
+                # Only the original models are published there, not our quantized ones.
+                self.model_name = self.model_name.removesuffix("_int8")
                 import urllib.request
                 target_dir = os.getenv("U2NET_HOME") or "/tmp/models"
                 os.makedirs(target_dir, exist_ok=True)

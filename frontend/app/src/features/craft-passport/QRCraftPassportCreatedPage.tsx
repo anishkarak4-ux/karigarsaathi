@@ -5,6 +5,7 @@ import { useLanguage } from '@/app/providers/LanguageProvider';
 import { ROUTES } from '@/routes';
 import { qrService, generateQrPng } from '@/services/export/qrService';
 import { passportManager } from '@/services/passport/passportManager';
+import { buildPassportUrl } from '@/services/passport/passportIntegrity';
 import { PublicCraftPassport } from '@/types';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -92,7 +93,16 @@ export const QRCraftPassportCreatedPage: React.FC = () => {
           return;
         }
 
-        const publicUrl = `${baseUrl}/passport/${publicDoc.slug}`;
+        // Never print a QR code for a record that no longer matches its own hash
+        if ((await passportManager.checkIntegrity(publicDoc, null)) === 'altered') {
+          if (isMounted) {
+            setError('This Craft Passport was changed after it was published. Please re-issue your passport.');
+            setLoading(false);
+          }
+          return;
+        }
+
+        const publicUrl = buildPassportUrl(baseUrl, publicDoc.slug, publicDoc.publicData.verificationHash);
 
         // Generate verified, scannable QR Code PNG Data URL
         const generatedQr = await generateQrPng(publicUrl);
@@ -119,7 +129,9 @@ export const QRCraftPassportCreatedPage: React.FC = () => {
 
   // Derived verified values from the persisted record
   const verifiedSlug = passportRecord?.slug || '';
-  const verifiedPublicUrl = verifiedSlug ? `${baseUrl}/passport/${verifiedSlug}` : '';
+  const verifiedPublicUrl = verifiedSlug
+    ? buildPassportUrl(baseUrl, verifiedSlug, passportRecord?.publicData?.verificationHash)
+    : '';
   const verifiedTitle = passportRecord?.publicData?.title || draft.title || 'Handmade Craft';
   const verifiedDescription = passportRecord?.publicData?.description || draft.description || '';
   const verifiedCategory = passportRecord?.publicData?.category || draft.category || 'Handloom Textiles';

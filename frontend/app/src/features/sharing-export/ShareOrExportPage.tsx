@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useProductDraft } from '@/app/providers/ProductDraftProvider';
 import { useAuth } from '@/app/providers/AuthProvider';
@@ -30,6 +30,8 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import { MarketplaceChannel } from '@/types';
+import { passportManager } from '@/services/passport/passportManager';
+import { buildPassportUrl } from '@/services/passport/passportIntegrity';
 
 export const ShareOrExportPage: React.FC = () => {
   const { draft, updateDraft } = useProductDraft();
@@ -48,7 +50,26 @@ export const ShareOrExportPage: React.FC = () => {
   const ownerId = user?.id || draft.ownerId || '';
   const passportSlug = draft.passportSlug || draft.passportId || 'chanderi-silk-saree-kamrup-7721';
   const baseUrl = typeof window !== 'undefined' ? window.location.origin : 'https://karigarsaathi.web.app';
-  const publicPassportUrl = `${baseUrl}/passport/${passportSlug}`;
+  const [publicPassportUrl, setPublicPassportUrl] = useState(buildPassportUrl(baseUrl, passportSlug));
+
+  // Add the tamper-check fingerprint once the published passport has loaded
+  useEffect(() => {
+    let isMounted = true;
+    setPublicPassportUrl(buildPassportUrl(baseUrl, passportSlug));
+    passportManager
+      .getPublicPassport(passportSlug)
+      .then((passport) => {
+        if (isMounted && passport) {
+          setPublicPassportUrl(buildPassportUrl(baseUrl, passportSlug, passport.publicData.verificationHash));
+        }
+      })
+      .catch(() => {
+        // The plain link still works without the fingerprint
+      });
+    return () => {
+      isMounted = false;
+    };
+  }, [baseUrl, passportSlug]);
 
   const shareParams = {
     productTitle: draft.title,
