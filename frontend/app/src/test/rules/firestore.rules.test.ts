@@ -681,7 +681,7 @@ describe('Firestore Security Rules Suite — Deny-by-Default & Owner Isolation',
     await assertFails(getDocs(collection(unauthDb, 'publicCraftPassports')));
   });
 
-  it('41. Artisan A can create and update their publicCraftPassport projection', async () => {
+  it('41. Artisan A can create their publicCraftPassport projection', async () => {
     const db = getDbAs(ARTISAN_A_UID);
     await assertSucceeds(
       setDoc(doc(db, 'publicCraftPassports', 'jamdani-saree-kamrup-8822'), {
@@ -716,6 +716,58 @@ describe('Firestore Security Rules Suite — Deny-by-Default & Owner Isolation',
         updatedAt: '2026-08-27T12:00:00.000Z',
       })
     );
+  });
+
+  describe('published passports are locked', () => {
+    const slug = 'locked-jamdani-9911';
+    const passport = {
+      passportId: 'pass_locked_9911',
+      productId: 'prod_a_draft',
+      ownerId: ARTISAN_A_UID,
+      slug,
+      status: 'active',
+      snapshotVersion: 1,
+      publicData: { title: 'Silk Jamdani Saree', price: 14500, photos: ['https://example.com/p1.jpg'] },
+      activatedAt: '2026-08-27T12:00:00.000Z',
+      updatedAt: '2026-08-27T12:00:00.000Z',
+    };
+    const cleared = { title: '', photos: [] };
+    const passportRef = (uid: string) => doc(getDbAs(uid), 'publicCraftPassports', slug);
+
+    beforeEach(async () => {
+      await testEnv.withSecurityRulesDisabled(async (context) => {
+        await setDoc(doc(context.firestore(), 'publicCraftPassports', slug), passport);
+      });
+    });
+
+    it('rejects edits to any published detail, even by the owner', async () => {
+      const edits = [
+        { ...passport.publicData, price: 145 },
+        { ...passport.publicData, title: 'Machine-made Saree' },
+        { ...passport.publicData, photos: ['https://example.com/other.jpg'] },
+        { ...passport.publicData, artisanName: 'Someone Else' },
+      ];
+      for (const publicData of edits) {
+        await assertFails(setDoc(passportRef(ARTISAN_A_UID), { ...passport, publicData }));
+      }
+      await assertFails(setDoc(passportRef(ARTISAN_A_UID), { ...passport, passportId: 'pass_other' }));
+    });
+
+    it('rejects deleting, which would free the slug for different details', async () => {
+      await assertFails(deleteDoc(passportRef(ARTISAN_A_UID)));
+    });
+
+    it('lets the owner revoke, but not with changed details or by anyone else', async () => {
+      const revoked = { ...passport, status: 'revoked', publicData: cleared, updatedAt: '2026-09-01T12:00:00.000Z' };
+      await assertFails(setDoc(passportRef(ARTISAN_A_UID), { ...revoked, publicData: { ...cleared, title: 'Edited' } }));
+      await assertFails(setDoc(passportRef(ARTISAN_B_UID), revoked));
+      await assertSucceeds(setDoc(passportRef(ARTISAN_A_UID), revoked));
+      await assertFails(setDoc(passportRef(ARTISAN_A_UID), passport));
+    });
+
+    it('accepts saving the same details again', async () => {
+      await assertSucceeds(setDoc(passportRef(ARTISAN_A_UID), { ...passport, updatedAt: '2026-09-01T12:00:00.000Z' }));
+    });
   });
 
   it('43. Direct client creation of buyerEnquiries is denied (trusted server only)', async () => {

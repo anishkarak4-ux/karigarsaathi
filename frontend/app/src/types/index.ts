@@ -626,7 +626,7 @@ export interface CoordinatorTask {
 
 // ---- Phase 14: Voice & Multilingual Auto-Catalogue Types ----
 
-export type VoiceSupportedLanguage = 'en' | 'hi' | 'or' | 'bn';
+export type VoiceSupportedLanguage = 'en' | 'hi' | 'or' | 'bn' | 'te' | 'ta';
 
 export interface VoiceTranscriptSegment {
   id: number | string;

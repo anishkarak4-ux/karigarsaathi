@@ -13,14 +13,17 @@ from backend.app.core.config import settings
 
 logger = logging.getLogger(__name__)
 
-# Languages where speech recognition is verified working via Sarvam Saaras AI
+# Languages offered for voice input. All are supported by Sarvam Saaras.
 SPEECH_SUPPORTED_LANGUAGES: dict[str, bool] = {
     "hi": True,   # Hindi   — Sarvam Saaras: fully supported
     "en": True,   # English — Sarvam Saaras: fully supported
     "bn": True,   # Bengali — Sarvam Saaras: fully supported
     "te": True,   # Telugu  — Sarvam Saaras: fully supported
     "or": True,   # Odia    — Sarvam Saaras: natively supported (od-IN)
+    "ta": True,   # Tamil   — Sarvam Saaras: supported (ta-IN)
 }
+
+VOICE_LANGUAGES: list[str] = [code for code, supported in SPEECH_SUPPORTED_LANGUAGES.items() if supported]
 
 LANGUAGE_NAMES: dict[str, str] = {
     "hi": "Hindi",
@@ -59,7 +62,7 @@ class SarvamTranslator:
     Translation routing (per specification):
     - Hindi  : preserve Hindi; produce English output via Sarvam
     - English: preserve English; produce Hindi output via Sarvam
-    - Odia, Bengali, Telugu: translate to English first, then English to Hindi
+    - Odia, Bengali, Telugu, Tamil: translate to English first, then English to Hindi
     """
 
     def __init__(
@@ -232,7 +235,7 @@ OllamaSarvamTranslator = SarvamTranslator
 def check_speech_support(language: str) -> tuple[bool, str]:
     """
     Returns (supported: bool, message: str).
-    Sarvam Saaras AI natively supports all regional Indian languages (Hindi, English, Bengali, Odia, Telugu, etc.).
+    Sarvam Saaras AI natively supports all regional Indian languages (Hindi, English, Bengali, Odia, Telugu, Tamil, etc.).
     """
     supported = SPEECH_SUPPORTED_LANGUAGES.get(language, False)
     if supported:

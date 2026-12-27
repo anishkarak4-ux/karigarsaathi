@@ -306,6 +306,9 @@ during these replacements due to the provider-neutral interface design.
 - It is 2.32 MB instead of 4.57 MB. On 10 product and craft photos that were not
   used for calibration, its masks matched the original's with a mean IoU of 0.97
   (lowest 0.92). Memory use while running is about the same
+- The whole service peaked at 412 MB while enhancing six photos of up to
+  3000x3000 pixels one at a time (measured on Windows, Python 3.11), which fits
+  the 512 MB limit it is deployed with
 - The first 14 and last 29 of its 119 convolution layers stay in full precision,
   because quantizing all of them gave poor masks
 - To rebuild it, run `scripts/quantize_model.py` with a folder of product photos
