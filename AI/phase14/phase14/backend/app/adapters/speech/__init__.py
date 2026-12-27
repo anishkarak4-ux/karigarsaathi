@@ -113,11 +113,11 @@ class FasterWhisperSpeechAdapter(SpeechAdapter):
 
         # Map language hint to Whisper supported language code
         language_hint = request.language_hint
-        whisper_lang = language_hint if language_hint in ["hi", "bn", "en", "te"] else None
+        whisper_lang = language_hint if language_hint in ["hi", "bn", "en", "te", "ta"] else None
 
         if not whisper_lang:
             det = await self._detect_language(audio_array)
-            whisper_lang = det.get("code", "en") if det.get("code") in ["hi", "bn", "en", "te"] else "en"
+            whisper_lang = det.get("code", "en") if det.get("code") in ["hi", "bn", "en", "te", "ta"] else "en"
 
         logger.info(f"Transcribing audio with Whisper language={whisper_lang}, samples={len(audio_array)}")
 
@@ -285,7 +285,7 @@ class FasterWhisperSpeechAdapter(SpeechAdapter):
 
     def _allowed_languages(self) -> List[str]:
         """Return the list of allowed languages for detection."""
-        return ["hi", "en", "or", "bn", "te"]
+        return ["hi", "en", "or", "bn", "te", "ta"]
 
     def _get_allowed_formats(self) -> List[str]:
         formats = getattr(settings, "allowed_audio_formats", "wav,mp3,m4a,webm,ogg")

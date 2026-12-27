@@ -280,14 +280,23 @@ service cloud.firestore {
         && isValidTimestamp(request.resource.data.activatedAt)
         && isValidTimestamp(request.resource.data.updatedAt);
 
+      // Published details are locked, even for the owner. The only change allowed is to
+      // revoke the passport, which clears them. A corrected passport gets a new slug and QR code.
       allow update: if isAuthenticated()
         && resource.data.ownerId == request.auth.uid
         && request.resource.data.ownerId == resource.data.ownerId
         && request.resource.data.slug == resource.data.slug
-        && request.resource.data.status in ['active', 'revoked']
-        && isValidTimestamp(request.resource.data.updatedAt);
+        && request.resource.data.passportId == resource.data.passportId
+        && isValidTimestamp(request.resource.data.updatedAt)
+        && (
+          (request.resource.data.status == resource.data.status
+            && request.resource.data.publicData == resource.data.publicData)
+          || (request.resource.data.status == 'revoked'
+            && request.resource.data.publicData == {'title': '', 'photos': []})
+        );
 
-      allow delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      // Deleting would free the slug for a replacement with different details
+      allow delete: if false;
     }
 
     // =========================================================================

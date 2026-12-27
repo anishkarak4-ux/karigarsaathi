@@ -751,21 +751,21 @@ async def pipeline_transcribe_translate(
     """
     Complete pipeline endpoint:
     1. Accept audio + explicitly selected source_language
-    2. Check speech recognition support (Sarvam Saaras supports hi, en, bn, te, or)
+    2. Check speech recognition support (Sarvam Saaras supports hi, en, bn, te, or, ta)
     3. Transcribe with Sarvam Saaras AI
     4. If corrected_transcript supplied, use that (artisan review applied)
     5. Route through Sarvam Translation API:
        - Hindi:   preserve Hindi; produce English
        - English: preserve English; produce Hindi
-       - Odia / Bengali / Telugu: -> English -> Hindi
+       - Odia / Bengali / Telugu / Tamil: -> English -> Hindi
     6. Return original_transcript, corrected_transcript, hindi_output, english_output
     """
-    from backend.app.adapters.translation import SarvamTranslator, check_speech_support
+    from backend.app.adapters.translation import SarvamTranslator, VOICE_LANGUAGES, check_speech_support
 
-    if source_language not in ["hi", "en", "or", "bn", "te"]:
+    if source_language not in VOICE_LANGUAGES:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Unsupported language: {source_language}. Choose from: hi, en, or, bn, te",
+            detail=f"Unsupported language: {source_language}. Choose from: {', '.join(VOICE_LANGUAGES)}",
         )
 
     original_transcript = ""
@@ -871,12 +871,12 @@ async def pipeline_translate_only(
     Useful after artisan has reviewed and typed/corrected the transcript.
     Body: { "corrected_transcript": "...", "source_language": "hi" }
     """
-    from backend.app.adapters.translation import SarvamTranslator, check_speech_support
+    from backend.app.adapters.translation import SarvamTranslator, VOICE_LANGUAGES, check_speech_support
 
     corrected_transcript = payload.get("corrected_transcript", "").strip()
     source_language = payload.get("source_language", "hi")
 
-    if source_language not in ["hi", "en", "or", "bn", "te"]:
+    if source_language not in VOICE_LANGUAGES:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"Unsupported language: {source_language}",

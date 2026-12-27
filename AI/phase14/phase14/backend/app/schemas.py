@@ -203,13 +203,13 @@ class ValidationError(BaseModel):
 class LanguageSelection(BaseModel):
     """Language selection request."""
     language_code: str = Field(
-        ..., description="Language code: hi, en, or, bn, te"
+        ..., description="Language code: hi, en, or, bn, te, ta"
     )
 
     @validator("language_code")
     def validate_language(cls, v):
         """Validate that the language is in the allowed list."""
-        allowed = ["hi", "en", "or", "bn", "te"]
+        allowed = ["hi", "en", "or", "bn", "te", "ta"]
         if v not in allowed:
             raise ValueError(
                 f"Language '{v}' is not supported. "

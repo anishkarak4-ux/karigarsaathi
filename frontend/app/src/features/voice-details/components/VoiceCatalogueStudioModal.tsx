@@ -40,6 +40,7 @@ import {
   VoiceTranscriptionResult,
   CatalogueGenerationResult,
 } from '@/types';
+import { VOICE_LANGUAGES, formatVoiceLanguage, getVoiceLanguage } from '../voiceLanguages';
 
 export interface VoiceCatalogueStudioModalProps {
   isOpen: boolean;
@@ -764,17 +765,12 @@ export const VoiceCatalogueStudioModal: React.FC<VoiceCatalogueStudioModalProps>
                   <Languages className="w-3.5 h-3.5 text-primary" />
                   Spoken / Input Language
                 </label>
-                <div className="grid grid-cols-4 gap-1.5">
-                  {[
-                    { code: 'hi', label: 'हिन्दी', sub: 'Hindi' },
-                    { code: 'en', label: 'English', sub: 'English' },
-                    { code: 'or', label: 'ଓଡ଼ିଆ', sub: 'Odia' },
-                    { code: 'bn', label: 'বাংলা', sub: 'Bengali' },
-                  ].map((lang) => (
+                <div className="grid grid-cols-3 gap-1.5">
+                  {VOICE_LANGUAGES.map((lang) => (
                     <button
                       key={lang.code}
                       type="button"
-                      onClick={() => setSelectedLanguage(lang.code as VoiceSupportedLanguage)}
+                      onClick={() => setSelectedLanguage(lang.code)}
                       className={`p-2 rounded-xl border text-center transition-all select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FFB955] ${
                         selectedLanguage === lang.code
                           ? 'bg-primary text-white border-primary shadow-xs font-bold'
@@ -787,7 +783,7 @@ export const VoiceCatalogueStudioModal: React.FC<VoiceCatalogueStudioModalProps>
                           selectedLanguage === lang.code ? 'text-white/80' : 'text-on-surface-variant'
                         }`}
                       >
-                        {lang.sub}
+                        {lang.name}
                       </div>
                     </button>
                   ))}
@@ -1046,13 +1042,7 @@ export const VoiceCatalogueStudioModal: React.FC<VoiceCatalogueStudioModalProps>
                       <p className="font-bold text-base text-primary">Tap to Speak About Your Craft</p>
                       <p className="text-xs text-on-surface-variant max-w-sm">
                         Speak naturally in{' '}
-                        {selectedLanguage === 'hi'
-                          ? 'Hindi'
-                          : selectedLanguage === 'bn'
-                          ? 'Bengali'
-                          : selectedLanguage === 'or'
-                          ? 'Odia'
-                          : 'English'}
+                        {getVoiceLanguage(selectedLanguage).name}
                         . Our Sarvam Saaras AI will transcribe your speech and extract verified facts.
                       </p>
                     </div>
@@ -1210,7 +1200,7 @@ export const VoiceCatalogueStudioModal: React.FC<VoiceCatalogueStudioModalProps>
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="text-[11px] text-on-surface-variant font-medium">
-                    Source: {selectedLanguage === 'hi' ? 'Hindi (हिन्दी)' : selectedLanguage === 'bn' ? 'Bengali (বাংলা)' : selectedLanguage === 'or' ? 'Odia (ଓଡ଼ିଆ)' : 'English'}
+                    Source: {formatVoiceLanguage(selectedLanguage)}
                   </span>
                   <Badge variant="indigo">AI Review Aid</Badge>
                 </div>
@@ -1274,7 +1264,7 @@ export const VoiceCatalogueStudioModal: React.FC<VoiceCatalogueStudioModalProps>
                   <div className="flex items-center justify-between">
                     <label className="text-xs font-bold text-on-surface flex items-center gap-1.5">
                       <FileText className="w-3.5 h-3.5 text-primary" />
-                      Original Transcript ({selectedLanguage === 'hi' ? 'Hindi — हिन्दी' : selectedLanguage === 'bn' ? 'Bengali — বাংলা' : selectedLanguage === 'or' ? 'Odia — ଓଡ଼ିଆ' : 'English'})
+                      Original Transcript — {formatVoiceLanguage(selectedLanguage)}
                     </label>
                   </div>
                   <TextArea
@@ -1451,13 +1441,7 @@ export const VoiceCatalogueStudioModal: React.FC<VoiceCatalogueStudioModalProps>
                 <div className="flex items-center justify-between pb-2 border-b border-surface-variant/40">
                   <div className="flex items-center gap-2">
                     <Badge variant="terracotta">
-                      {selectedLanguage === 'hi'
-                        ? 'हिन्दी (Hindi)'
-                        : selectedLanguage === 'bn'
-                        ? 'বাংলা (Bengali)'
-                        : selectedLanguage === 'or'
-                        ? 'ଓଡ଼ିଆ (Odia)'
-                        : 'Regional'}{' '}
+                      {selectedLanguage === 'en' ? 'Regional' : formatVoiceLanguage(selectedLanguage)}{' '}
                       Catalogue
                     </Badge>
                     <span className="text-[11px] font-semibold text-on-surface-variant">Native Script</span>

@@ -77,5 +77,5 @@ async def health():
         "model_ready": model_ready,
         "speech_engine": engine_name,
         "speech_model": speech_model,
-        "supported_languages": ["en", "hi", "or", "bn", "te"],
+        "supported_languages": ["en", "hi", "or", "bn", "te", "ta"],
     }

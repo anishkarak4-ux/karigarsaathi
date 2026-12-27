@@ -85,3 +85,4 @@ async def test_speech_adapter_language_and_task_guards():
     assert "en" in allowed
     assert "or" in allowed
     assert "te" in allowed
+    assert "ta" in allowed

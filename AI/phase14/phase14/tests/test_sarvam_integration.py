@@ -202,3 +202,55 @@ async def test_sarvam_translator_preserves_artisan_transcript_on_failure():
         assert result["original_transcript"] == original
         assert result["corrected_transcript"] == original
         assert result["review_required"] is True
+
+
+# ---------------------------------------------------------------------------
+# 4. Five Indian languages, from speech to bilingual text
+# ---------------------------------------------------------------------------
+
+INDIC_SAMPLES = {
+    "hi": ("hi-IN", "यह हाथ से बनी साड़ी है"),
+    "bn": ("bn-IN", "এটি একটি হাতে তৈরি শাড়ি"),
+    "or": ("od-IN", "ଏହା ଏକ ହାତ ତିଆରି ଶାଢ଼ୀ"),
+    "te": ("te-IN", "ఇది చేతితో తయారు చేసిన చీర"),
+    "ta": ("ta-IN", "இது கையால் செய்யப்பட்ட புடவை"),
+}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("language", INDIC_SAMPLES)
+async def test_voice_pipeline_accepts_each_indian_language(language):
+    """Speech in each language is transcribed, then turned into Hindi and English."""
+    sarvam_code, sentence = INDIC_SAMPLES[language]
+    speech = MagicMock(status_code=200)
+    speech.json.return_value = {"transcript": sentence, "language_code": sarvam_code}
+    translation = MagicMock(status_code=200)
+    translation.json.return_value = {"translated_text": "This is a handmade saree"}
+
+    adapter = SarvamSpeechAdapter(api_key="test_mock_key")
+    with patch("httpx.AsyncClient.post", new_callable=AsyncMock, return_value=speech) as post:
+        heard = await adapter.transcribe(
+            SpeechTranscriptionRequest(audio_data=b"\x00" * 3200, format="wav", language_hint=language)
+        )
+    assert post.call_args[1]["data"]["language_code"] == sarvam_code
+    assert heard.language == language
+    assert heard.original_text == sentence
+
+    with patch("httpx.Client.post", return_value=translation) as post:
+        result = SarvamTranslator(api_key="test_mock_key").translate(heard.original_text, language)
+    assert post.call_args_list[0][1]["json"]["source_language_code"] == sarvam_code
+    assert result["original_transcript"] == sentence
+    assert result["english_output"] and result["hindi_output"]
+    assert result["review_required"] is False
+
+
+@pytest.mark.asyncio
+async def test_voice_language_lists_agree():
+    """The health endpoint, language guard and router offer the same languages."""
+    from backend.app.adapters.translation import VOICE_LANGUAGES, check_speech_support
+
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        health = (await client.get("/health")).json()
+    assert set(health["supported_languages"]) == set(VOICE_LANGUAGES) == {"en", *INDIC_SAMPLES}
+    assert all(check_speech_support(code)[0] for code in VOICE_LANGUAGES)
+    assert not check_speech_support("fr")[0]
